@@ -20,7 +20,7 @@ function escapeRegExp(value: string): string {
 }
 
 function getRuleBody(css: string, selector: string): string {
-  const match = css.match(new RegExp(`${escapeRegExp(selector)}\\s*\\{([^}]*)\\}`));
+  const match = css.match(new RegExp(`(?:^|[\\s,}])${escapeRegExp(selector)}\\s*\\{([^}]*)\\}`));
   expect(match, `Expected CSS rule for ${selector}`).not.toBeNull();
   return match?.[1] ?? "";
 }
@@ -30,10 +30,12 @@ describe("ui-enhancements help-panel.css", () => {
 
   it("constrains panel width on narrow viewports and slides via transform", () => {
     const panelRule = getRuleBody(css, ".tilt-help-panel");
-    expect(panelRule).toContain("width: min(450px, 100vw);");
-    expect(panelRule).toContain("max-width: 100vw;");
+    expect(panelRule).toContain("box-sizing: border-box;");
+    expect(panelRule).toContain("width: min(450px, 100%);");
     expect(panelRule).toContain("right: 0;");
     expect(panelRule).toContain("transform: translateX(100%);");
+    expect(panelRule).toMatch(/transition:\s*transform\b/);
+    expect(panelRule).not.toMatch(/transition:\s*right\b/);
     expect(panelRule).not.toContain("right: -450px");
 
     const openRule = getRuleBody(css, ".tilt-help-panel.open");
@@ -44,6 +46,7 @@ describe("ui-enhancements help-panel.css", () => {
     for (const selector of [".tilt-help-button:focus-visible", ".tilt-help-close:focus-visible"]) {
       const rule = getRuleBody(css, selector);
       expect(rule).toMatch(/outline:\s*[^;]+;/);
+      expect(rule).not.toMatch(/outline:\s*(?:none|0)\b/i);
       expect(rule).toMatch(/outline-offset:\s*[^;]+;/);
     }
   });
